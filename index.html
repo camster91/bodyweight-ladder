@@ -2982,11 +2982,22 @@ function commit(weak){
   lastFlat=f; state.updated=Date.now(); saveLocal(); pushCloud();
 }
 let writing=false, again=false, retryTimer=null, tries=0, cloudHistoryLimited=false;
+const CLOUD_LIMIT=240000;
 function cloudSnapshot(source){
- const body=JSON.parse(JSON.stringify(source));
- // Bound the account copy, never this device's full history or deletion markers.
- while(new Blob([JSON.stringify(body)]).size>240000&&body.log.length>200)body.log=body.log.slice(Math.ceil(body.log.length*.15));
- body.historyPartial=source.historyPartial===true||body.log.length<source.log.length;
+ const body=JSON.parse(JSON.stringify(source)),big=()=>new Blob([JSON.stringify(body)]).size>CLOUD_LIMIT;
+ // Bound the account copy, never this device's full history, sessions or deletion markers.
+ // Session summaries and deletion markers also grow forever, so the account copy keeps only
+ // those in the window of exercise records it still holds. Unfinished sessions always stay.
+ const open=x=>x.status==='active'||x.status==='paused';
+ let cut=0;
+ while(big()&&body.log.length>200){
+  body.log=body.log.slice(Math.ceil(body.log.length*.15));cut=body.log[0].ts;
+  body.sessions=body.sessions.filter(x=>open(x)||x.updated>=cut);
+ }
+ // Deletion markers go last: a device that missed one could keep an old deleted entry.
+ if(big()&&cut)body.deleted=body.deleted.filter(id=>!(+String(id).split('|')[0]<cut));
+ if(big()&&body.sessions.length>200){const keep=new Set(body.sessions.filter(x=>!open(x)).sort((a,b)=>b.updated-a.updated).slice(0,200));body.sessions=body.sessions.filter(x=>open(x)||keep.has(x));}
+ body.historyPartial=source.historyPartial===true||body.log.length<source.log.length||body.sessions.length<source.sessions.length;
  return body;
 }
 async function pushCloud(){
@@ -2995,7 +3006,7 @@ async function pushCloud(){
   writing=true; clearTimeout(retryTimer);
   try{
     const body=cloudSnapshot(state);
-    if(new Blob([JSON.stringify(body)]).size>240000){writing=false;again=false;setSync('capacity');return;}
+    if(new Blob([JSON.stringify(body)]).size>CLOUD_LIMIT){writing=false;again=false;setSync('capacity');return;}
     await docRef.set(body);
     cloudHistoryLimited=body.historyPartial===true;
     tries=0; setSync("ok");
