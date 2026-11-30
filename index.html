@@ -2858,6 +2858,21 @@ function unflatten(f, order){
   out.custom.sort((a,b)=>pos(a.id)-pos(b.id));
   return out;
 }
+// Bring back a deleted entry. Deletion markers sync to every device and are never removed,
+// so the entry returns under a new id (1 ms later) instead of un-deleting the old one.
+function restoreEntry(gone){
+  const oldId=entryId(gone), used=new Set([...state.log.map(entryId),...state.deleted]);
+  let ts=gone.ts; do ts++; while(used.has(ts+"|"+gone.t));
+  const copy={...gone,ts}, newId=entryId(copy);
+  state.log=dedupe([...state.log,copy]);
+  state.sessions=state.sessions.map(s=>s.logRefs.includes(oldId)?{...s,logRefs:[...new Set([...s.logRefs,newId])].sort()}:s);
+  if(focusRun){ // the open workout points at entries by id
+    if(Array.isArray(focusRun.logRefs)&&focusRun.logRefs.includes(oldId)) focusRun.logRefs=focusRun.logRefs.map(k=>k===oldId?newId:k);
+    let moved=false; for(const x of focusRun.items||[]) if(x&&x.entry===oldId){ x.entry=newId; moved=true; }
+    if(moved||focusRun.logRefs?.includes(newId)) persistFocus();
+  }
+  return newId;
+}
 function dedupe(log){
   const m=new Map(); for(const e of log){
     const id=entryId(e),old=m.get(id),a=old?.effortAt||0,b=e.effortAt||0;
@@ -2876,14 +2891,16 @@ function merge(a,b){
   }
   const order=[...a.routines.map(r=>r.id),...a.custom.map(c=>c.id),...b.routines.map(r=>r.id),...b.custom.map(c=>c.id)];
   const u=unflatten(f, order);
-  const deleted=[...new Set([...a.deleted,...b.deleted])];
+  const deleted=[...new Set([...a.deleted,...b.deleted])].sort(); // sorted so every device builds the same list
   const tomb=new Set(deleted);
   return {v:SCHEMA, updated:Math.max(a.updated||0,b.updated||0), historyPartial:a.historyPartial===true||b.historyPartial===true, stamps,
-    levels:u.levels, prefs:{...u.prefs, presetsSeen:[...new Set([...(a.prefs.presetsSeen||[]),...(b.prefs.presetsSeen||[])])]},
+    levels:u.levels, prefs:{...u.prefs, presetsSeen:[...new Set([...(a.prefs.presetsSeen||[]),...(b.prefs.presetsSeen||[])])].sort()},
     custom:u.custom, routines:u.routines, sessions:LadderSessions.merge(a.sessions,b.sessions), deleted,
     log: dedupe([...a.log,...b.log]).filter(e=>!tomb.has(entryId(e)))};
 }
-const sameData = (a,b) => JSON.stringify(a)===JSON.stringify(b);
+// Compare content, not key order: merge() and normalize() build the same data with keys in different orders.
+const canon = x => Array.isArray(x) ? x.map(canon) : (x && typeof x==="object") ? Object.fromEntries(Object.keys(x).sort().map(k=>[k,canon(x[k])])) : x;
+const sameData = (a,b) => JSON.stringify(canon(a))===JSON.stringify(canon(b));
 
 /* ---------- storage ---------- */
 let state = blank();
@@ -4564,7 +4581,7 @@ $("#view").addEventListener("click",e=>{
       state.log=state.log.filter(x=>entryId(x)!==id); state.deleted=[...new Set([...state.deleted,id])]; confirmDel=null;
       commit(); render();
       const remaining=[...document.querySelectorAll('[data-ui="selentry"]')];(remaining[Math.min(position,remaining.length-1)]||$('#progressLog>summary')||$('.progress-empty .primary'))?.focus({preventScroll:true});
-      toast("Entry deleted.", gone ? ()=>{ state.deleted=state.deleted.filter(x=>x!==id); state.log=dedupe([...state.log,gone]); commit(); render(); toast("Entry restored.");[...document.querySelectorAll('[data-ui="selentry"]')].find(b=>b.dataset.id===id)?.focus({preventScroll:true}); } : null); return;
+      toast("Entry deleted.", gone ? ()=>{ const back=restoreEntry(gone); commit(); render(); toast("Entry restored.");[...document.querySelectorAll('[data-ui="selentry"]')].find(b=>b.dataset.id===back)?.focus({preventScroll:true}); } : null); return;
     }
   }
   const ra=e.target.closest("button[data-ract]");
