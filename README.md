@@ -43,13 +43,43 @@ npm run test:browser
 The browser suite starts its own local server and uses isolated, fabricated progress. It checks setup through completion, partial sessions, timer recovery, extra sets and backup/restore in Chromium and WebKit. Set `QA_OUTPUT` to a directory to capture screenshots, or `QA_URL` to verify an existing deployment using the same isolated journeys. See [the November 4 launch verification](docs/workout-launch-qa-2026-11-04.md) for results and physical-device limits.
 
 ## Files
-- `index.html`: the whole app (HTML, CSS, JS)
+- `index.html`: the whole app, ready to serve (HTML, CSS, JS). Don't edit its marked sections by hand; edit the `ui/` file instead (see below).
+- `ui/`: the app's source, one file per area. Each is copied into `index.html` between `/* LADDER_<NAME>_START */` and `_END` markers.
 - `img/`: Rung illustrations for every step (`<track>-<step>.webp`), app icon, logo banner and cheer image
 - `img/w/`: start → finish two-pose pictures for moves where one pose doesn't show the movement
 - `assets/brand/`: app icon (512px) and logo banner
 - `assets/coaches/`: two designs for a second, female coach (not used in the app yet)
 - `assets/mascot/rung-reference.png`: the reference image used to keep Rung consistent
 - `tests/`: test files and runner
+
+## Editing the code
+
+The served app is still one file, `index.html`, with no build step. Its code lives in readable files under `ui/`:
+
+| Area | File |
+|---|---|
+| Base styles, exercise library styles | `ui/app.css`, `ui/library.css` |
+| Exercise list (every ladder and step) | `ui/exercises.js` |
+| App state, record repair, merging two copies | `ui/progress-data.js` |
+| Saving on this device and cloud sync | `ui/storage-sync.js` |
+| Coaching targets, progression, saving sets | `ui/logic.js` |
+| Backup and restore, the open workout | `ui/view-state.js` |
+| Workout screens and tools, page views | `ui/workout-tools.js`, `ui/views.js` |
+| First-time setup | `ui/setup.js` |
+| Rendering, toasts, settings, taps and navigation | `ui/app-shell.js`, `ui/events.js` |
+| Rest and hold timers, workout sessions | `ui/timers.js`, `ui/workout-session.js` |
+| Start-up and live sync | `ui/boot.js` |
+| Coaching, sessions, equipment, controls and more | the other `ui/*.js` and `ui/*.css` files |
+
+After editing a `ui/` file:
+
+```bash
+npm run sources:sync    # copy every ui/ source into index.html
+npm run sources:check   # confirm index.html matches (CI runs this too)
+npm test
+```
+
+Edit `ui/` files rather than the marked parts of `index.html`: `sources:sync` overwrites those parts.
 
 ## Coaching
 

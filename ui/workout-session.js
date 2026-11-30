@@ -37,12 +37,24 @@ function validSessionPause(p,x=focusItem()){
 function pauseWorkout({quiet=false}={}){
  if(!focusRun||focusRun.phase==='finished'||focusRun.phase==='paused')return false;
  if(hold&&hold.tid!==focusItem()?.id){toast('Finish or cancel the running hold before changing this workout. Its timer is still running.');return false;}
- const now=Date.now();let p={kind:'work'};
- if(hold){const h=hold,x=focusItem();p={kind:'hold',tid:h.tid,key:x?.key,i:h.i,goal:h.goal,elapsedMs:Math.max(0,now-h.start),readyMs:Math.max(0,h.start-now),side:h.side,sides:h.sides,focus:!!h.focus,announcedStart:!!h.announcedStart,targetReached:!!buzzed,...(h.first===undefined?{}:{first:h.first})};}
- else if(focusRun.phase==='rest')p={kind:'rest',remainingMs:Math.max(0,Math.min(3600000,focusRun.restEnd-now)),duration:Math.min(3600,focusRun.restDuration||0)};
- focusRun.pauseSnapshot=validSessionPause(p)?p:{kind:'work'};stopTimer();focusRun.phase='paused';focusRun.pausedAt=now;focusUndo=null;persistFocus();
+ const now=Date.now(),p=pauseSnapshotAt(now);
+ focusRun.pauseSnapshot=p;stopTimer();focusRun.phase='paused';focusRun.pausedAt=now;focusUndo=null;persistFocus();
  if(!quiet){closeWorkoutTools();render();announceTimer('Workout paused. Recorded sets are kept. Resume when ready.');document.querySelector('[data-session-action="resume"]')?.focus({preventScroll:true});}
  return true;
+}
+function pauseSnapshotAt(now){
+ let p={kind:'work'};
+ if(hold){const h=hold,x=focusItem();p={kind:'hold',tid:h.tid,key:x?.key,i:h.i,goal:h.goal,elapsedMs:Math.max(0,now-h.start),readyMs:Math.max(0,h.start-now),side:h.side,sides:h.sides,focus:!!h.focus,announcedStart:!!h.announcedStart,targetReached:!!buzzed,...(h.first===undefined?{}:{first:h.first})};}
+ else if(focusRun.phase==='rest')p={kind:'rest',remainingMs:Math.max(0,Math.min(3600000,focusRun.restEnd-now)),duration:Math.min(3600,focusRun.restDuration||0)};
+ return validSessionPause(p)?p:{kind:'work'};
+}
+// A hold lives only in memory. When the page is hidden or closed, save a paused copy of the workout
+// so a reload or a discarded tab resumes the hold with its elapsed time. The page itself keeps running.
+function stashRunningHold(){
+ if(!hold||!focusRun||storageRecovery.active||['finished','paused'].includes(focusRun.phase)||hold.tid!==focusItem()?.id)return false;
+ const now=Date.now(),copy=JSON.parse(JSON.stringify(focusRun));
+ Object.assign(copy,{pauseSnapshot:pauseSnapshotAt(now),phase:'paused',pausedAt:now});
+ return writeLocal('bwl-focus',JSON.stringify(copy));
 }
 function resumeWorkout(){
  if(!focusRun||focusRun.phase!=='paused')return;
@@ -63,7 +75,11 @@ function autoPauseOlderWorkout(){
 }
 function clearPendingSessionDraft(x){delete drafts[x.id];delete completedSets[x.id];delete holdNext[x.id];delete x.advancedDraft;delete x.value;}
 function nextSessionLogTs(tid){
- let next=Math.max(Date.now(),lastSaveAt+1);for(const entry of state.log)if(entry.t===tid&&Number.isFinite(entry.ts))next=Math.max(next,entry.ts+1);return next;
+ // Stay after this exercise's latest entry, but ignore entries dated in the future (a phone with a wrong
+ // clock): following them would stamp every later entry in the future, where progress ignores it.
+ const now=Date.now(),ids=new Set();let next=Math.max(now,lastSaveAt+1);
+ for(const entry of state.log)if(entry.t===tid&&Number.isFinite(entry.ts)){ids.add(entry.ts);if(entry.ts<=now+60000)next=Math.max(next,entry.ts+1);}
+ while(ids.has(next))next++;return next;
 }
 function savePendingSessionItem(x){
  if(!sessionPending(x))return null;
