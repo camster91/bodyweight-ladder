@@ -25,11 +25,7 @@ jobs:
           cache: npm
       - name: Install
         run: npm ci --ignore-scripts
-      - name: Embedded sources match
-        run: |
-          npm run -s controls:check
-          npm run -s coach:check
-          npm run -s support:check
-          npm run -s technique:check
+      - name: index.html matches every ui/ source
+        run: npm run -s sources:check
       - name: Unit and page tests
         run: npm test

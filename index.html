@@ -217,6 +217,7 @@ body[data-view="today"] .focus-stage .rest-preview p{font-size:13px;line-height:
 <title>Bodyweight Ladder</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
+/* LADDER_APP_CSS_START */
 /* Layout: one narrow column, sticky tab bar at the bottom, cards = one exercise track each */
 :root{
   --bg:#EEF1EE; --surface:#FFFFFF; --ink:#16201B; --muted:#5C6B63; --line:#D5DDD8;
@@ -1319,6 +1320,7 @@ header.top .date{flex:1;text-align:right}
  .app-preferences[open]{animation:preferences-enter var(--dur-base) var(--ease-enter)}
  @keyframes preferences-enter{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
 }
+/* LADDER_APP_CSS_END */
 
 /* LADDER_CONTROLS_CSS_START */
 /* Ladder Controls 1.0.1 — framework-free, opt-in .lui scope. */
@@ -1983,6 +1985,7 @@ body input:not([type="checkbox"]):not([aria-invalid="true"]):not(:user-invalid),
 }
 /* LADDER_CONTROLS_CSS_END */
 
+/* LADDER_LIBRARY_CSS_START */
 /* Exercise discovery: content first, management in focused sheets. */
 .library-current{margin:0 12px 20px;padding:20px;border-radius:20px;background:var(--bg)}
 .library-current h3{font-size:24px;line-height:1.2;margin:8px 0}
@@ -2004,6 +2007,7 @@ body input:not([type="checkbox"]):not([aria-invalid="true"]):not(:user-invalid),
 body.library-sheet-open{overflow:hidden}
 .library-sheet .custom-exercise{border:0;padding:0;border-radius:0}.library-sheet h3{margin-top:0}.library-sheet .primary{width:100%;margin-top:8px}
 @media(max-width:380px){.library-actions{grid-template-columns:1fr}.library-current{padding:16px}.library-current>button{align-items:flex-start;flex-direction:column}.library-current>button span{text-align:left}}
+/* LADDER_LIBRARY_CSS_END */
 /* LADDER_SECTION_COLORS_START */
 /* Section surfaces: OKLCH L=.945 C=.028, hues plan=165/training=250/progress=300/guidance=65.
    Dark surfaces use L=.27 C=.032. Hex fallbacks are generated from those coordinates.
@@ -2550,6 +2554,7 @@ const LadderEquipment=(()=>{
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=LadderEquipment;
 /* LADDER_EQUIPMENT_END */
+/* LADDER_EXERCISES_START */
 const TRACKS = [
   {id:"push", name:"Push", steps:[
     ["Wall push-up",3,10,20,"reps","Hands on wall, body straight.","None"],
@@ -2656,6 +2661,8 @@ const TRACKS = [
   {id:"shin", name:"Shins", group:"Tendon", img:["tendon-2"], steps:[
     ["Tibialis raise",3,15,20,"reps","Back on wall, feet 10–12 in out. Toes to shins, lower slowly.","Wall"]]}
 ];
+/* LADDER_EXERCISES_END */
+/* LADDER_PROGRESS_DATA_START */
 const DEFAULT_LEVELS = {push:3,dip:0,pull:2,row:1,squat:1,core:1,hinge:0,knee:0,groin:0,hold:0,curl:0,hang:0,ankle:0,hips:0,carry:0,frog:0,bear:0,crab:0,toesit:0,shin:0,hipflex:0,hams:0,openbook:0,kneewall:0,ninety:0,swing:0};
 const FOCUS = {less:0.5, normal:1, more:2};
 
@@ -2907,7 +2914,9 @@ function merge(a,b){
 // Compare content, not key order: merge() and normalize() build the same data with keys in different orders.
 const canon = x => Array.isArray(x) ? x.map(canon) : (x && typeof x==="object") ? Object.fromEntries(Object.keys(x).sort().map(k=>[k,canon(x[k])])) : x;
 const sameData = (a,b) => JSON.stringify(canon(a))===JSON.stringify(canon(b));
+/* LADDER_PROGRESS_DATA_END */
 
+/* LADDER_STORAGE_START */
 /* ---------- storage ---------- */
 let state = blank();
 const storageProblems=new Map();
@@ -3050,7 +3059,9 @@ function setNote(){
   updateStorageWarning();
   updateSettingsStatus();
 }
+/* LADDER_STORAGE_END */
 
+/* LADDER_LOGIC_START */
 /* ---------- logic ---------- */
 // One pass per render: newest entry per exercise and per step
 let idx=null;
@@ -3195,7 +3206,9 @@ function undoEntry(entry,t){
 }
 function setLevel(id,lvl){ if(hold&&hold.tid===id) stopTimer(); const t=findTrack(id); state.levels[id]=keyOf(t,lvl); delete drafts[id]; delete holdNext[id]; delete completedSets[id]; commit(); render(); }
 function motionBehavior(){ return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"; }
+/* LADDER_LOGIC_END */
 
+/* LADDER_VIEW_STATE_START */
 /* ---------- view state (this device only) ---------- */
 /* Backups are deliberately separate from cloud sync and unfinished sessions. */
 const BACKUP_LIMIT=5*1024*1024;
@@ -3604,6 +3617,7 @@ function closeTechnique(restore=true){
  document.body.classList.remove('technique-open');
  if(restore)$('#focusHowTo')?.focus({preventScroll:true});
 }
+/* LADDER_VIEW_STATE_END */
 /* LADDER_TECHNIQUE_START */
 /* Shared editorial instructions. References are selected resources, not endorsements. */
 const TECHNIQUE_SOURCES={
@@ -3684,6 +3698,7 @@ function techniqueContent(t,i=lvlOf(t),st=spec(t,i)){
  return `<section class="technique-guide" aria-label="Instructions for ${esc(st[0])}">${picture}${picture?'<p class="technique-photo-note">A still shows one moment. Generated photos await professional technique review.</p>':''}<p class="technique-cue">${esc(st[5])}</p><ol class="technique-steps"><li><b>Set up</b><span>${esc(instructions[0])}</span></li><li><b>Move</b><span>${esc(instructions[1])}</span></li><li><b>Finish</b><span>${esc(instructions[2])}</span></li></ol><p class="cue technique-measure">${timed?'Count seconds, not reps. Keep breathing.':rounds?'Count complete rounds, not seconds.':'One controlled movement out and back counts as one rep.'}${each?' Complete each side; record the per-side amount.':''}</p>${st[6]!=='None'?`<p class="technique-equipment">Equipment · ${esc(st[6])}</p>`:''}<div class="technique-links"><p class="technique-resource-label">${exact?'Demonstration for this step':'Related foundation · variation differs'}</p><a class="technique-demo" href="${resource.url}" target="_blank" rel="noopener noreferrer">${exact?'Watch demo':'Open related guide'} <span aria-hidden="true">↗</span></a><p class="technique-reference-note">${esc(resource.label)}. ${esc(resource.scope)} Opens an external page.${exact?'':' An exact demonstration has not been selected for this step.'}</p></div></section>`;
 }
 /* LADDER_TECHNIQUE_END */
+/* LADDER_WORKOUT_TOOLS_START */
 function openTechnique(){
  const x=focusItem(),t=x&&findTrack(x.id);if(!t)return;
  closeWorkoutTools();closeTechnique(false);
@@ -3878,7 +3893,9 @@ function handleFocus(b){
   if(a==='finish'){finishHold();return;}
   if(a==='cancel'){stopTimer();announceTimer('Hold cancelled. No set recorded.');render();$('#focusPrimary')?.focus({preventScroll:true});}
 }
+/* LADDER_WORKOUT_TOOLS_END */
 
+/* LADDER_VIEWS_START */
 /* ---------- views ---------- */
 function rungs(t,lvl){ return `<div class="rung" aria-label="Step ${lvl+1} of ${t.steps.length}">${t.steps.map((_,i)=>`<i class="${i<=lvl?"on":""}"></i>`).join("")}</div>`; }
 
@@ -4186,8 +4203,10 @@ function viewHistory(){
     <details class="progress-section progress-exercises compact-progress" id="exerciseProgress" ${progressSectionsOpen.has('exerciseProgress')?'open':''}><summary>Your progress <span>${esc(latestSummary)}</span></summary><p class="progress-caption">Current exercise steps. Each trend compares the same number of sets.</p>${progHtml}</details>
     ${monthJourneyView()}<details class="progress-log" id="progressLog" ${progressLogOpen?'open':''}><summary>Workout log <span>View or remove saved entries</span></summary><p class="progress-caption" id="historyRange" role="status">Showing ${visibleDays} of ${days.length} training ${days.length===1?'day':'days'}. Tap an entry to remove it.</p>${recent}${visibleDays<days.length?'<button class="history-more" data-ui="olderhistory">Show older training days</button>':''}</details></div>`;
 }
+/* LADDER_VIEWS_END */
 
 
+/* LADDER_SETUP_START */
 /* ---------- first-time setup ---------- */
 const GEAR=[["bar","Pull-up bar"],["weights","Weights (jug, kettlebell)"]];
 function uiGlyph(name){
@@ -4273,6 +4292,7 @@ function finishSetup(skip){
   commit(sync!=="ok" && sync!=="local"); render(); window.scrollTo(0,0);
   if(!skip){$("#focusAnnouncement").textContent="Your workout is ready.";const h=$(".focus-stage h2");if(h){h.tabIndex=-1;h.focus({preventScroll:true});}}
 }
+/* LADDER_SETUP_END */
 
 // One role contract keeps native controls semantic while sharing sizes and states.
 /* LADDER_CONTROLS_JS_START */
@@ -4331,6 +4351,7 @@ function applyAppControls(root=document){
  global.LadderControls={version:'1.0.1',bind,refresh,openDialog,setBusy,fieldError,toast,applyAppControls};
 })(window);
 /* LADDER_CONTROLS_JS_END */
+/* LADDER_APP_SHELL_START */
 function applyComponentSystem(root=document){LadderControls.applyAppControls(root);}
 // A measured inset supports mobile text sizing, safe areas and landscape rails.
 function syncAppInsets(){
@@ -4405,6 +4426,8 @@ document.addEventListener('click',e=>{
  dialog.addEventListener('close',()=>{document.body.classList.remove('photo-credits-open');dialog.remove();if(trigger.isConnected)trigger.focus();},{once:true});
  document.body.append(dialog);applyComponentSystem(dialog);document.body.classList.add('photo-credits-open');dialog.showModal();
 });
+/* LADDER_APP_SHELL_END */
+/* LADDER_EVENTS_START */
 /* ---------- events ---------- */
 /* Shared display preferences and navigation retain state without touching workout data. */
 const viewScrollPositions=new Map();
@@ -4693,7 +4716,9 @@ $("#view").addEventListener("click",e=>{
   }
 });
 // Native workout-selection dialog dispatches cancel for Escape.
+/* LADDER_EVENTS_END */
 
+/* LADDER_TIMERS_START */
 /* ---------- rest + hold timer (one pill at the bottom) ---------- */
 let restEnd=0, restTick=null, wake=null, hold=null, buzzed=false;
 async function grabWake(){
@@ -4801,6 +4826,7 @@ $("#timer").addEventListener("click",e=>{
   if(a==="stop"||a==="cancel"){if(focusRun?.phase==="rest")resumeFocus();else{const focused=hold?.focus;stopTimer();if(focused)render();}}
   if(a==="done") finishHold();
 });
+/* LADDER_TIMERS_END */
 
 /* LADDER_EQUIPMENT_PREFS_START */
 /* App adapter: changing availability never deletes performed work or history. */
@@ -5182,6 +5208,7 @@ function handleSessionAction(button){
 }
 /* LADDER_WORKOUT_SESSION_END */
 
+/* LADDER_BOOT_START */
 /* ---------- keep things fresh ---------- */
 const typing = () => document.activeElement?.matches?.("input,select,textarea");
 let renderLater=false;
@@ -5265,6 +5292,7 @@ function listen(ref){
     }, ()=>{ setTimeout(()=>{ if(docRef) listen(ref); }, 5000); });
   }catch(e){}
 }
+/* LADDER_BOOT_END */
 </script>
 
 </body>
