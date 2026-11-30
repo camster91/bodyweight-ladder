@@ -2881,6 +2881,12 @@ function dedupe(log){
   }
   return [...m.values()].sort((a,b)=>a.ts-b.ts);
 }
+// A copy that was never trimmed and reaches back at least as far as a partial copy fills in what that copy lacks.
+// A new device is never trimmed either, so it must also hold records at least as old as the partial copy's.
+function coversHistory(full,part){
+  const oldest=x=>x.log.reduce((m,e)=>Math.min(m,e.ts),Infinity);
+  return full.historyPartial!==true&&full.log.length>0&&oldest(full)<=oldest(part);
+}
 // Combine two copies: logs are joined (minus deletions); each setting comes from whichever copy changed it last
 function merge(a,b){
   const fa=flatten(a), fb=flatten(b), stamps={}, f={};
@@ -2893,7 +2899,7 @@ function merge(a,b){
   const u=unflatten(f, order);
   const deleted=[...new Set([...a.deleted,...b.deleted])].sort(); // sorted so every device builds the same list
   const tomb=new Set(deleted);
-  return {v:SCHEMA, updated:Math.max(a.updated||0,b.updated||0), historyPartial:a.historyPartial===true||b.historyPartial===true, stamps,
+  return {v:SCHEMA, updated:Math.max(a.updated||0,b.updated||0), historyPartial:(a.historyPartial===true&&!coversHistory(b,a))||(b.historyPartial===true&&!coversHistory(a,b)), stamps,
     levels:u.levels, prefs:{...u.prefs, presetsSeen:[...new Set([...(a.prefs.presetsSeen||[]),...(b.prefs.presetsSeen||[])])].sort()},
     custom:u.custom, routines:u.routines, sessions:LadderSessions.merge(a.sessions,b.sessions), deleted,
     log: dedupe([...a.log,...b.log]).filter(e=>!tomb.has(entryId(e)))};
@@ -5075,7 +5081,11 @@ function autoPauseOlderWorkout(){
 }
 function clearPendingSessionDraft(x){delete drafts[x.id];delete completedSets[x.id];delete holdNext[x.id];delete x.advancedDraft;delete x.value;}
 function nextSessionLogTs(tid){
- let next=Math.max(Date.now(),lastSaveAt+1);for(const entry of state.log)if(entry.t===tid&&Number.isFinite(entry.ts))next=Math.max(next,entry.ts+1);return next;
+ // Stay after this exercise's latest entry, but ignore entries dated in the future (a phone with a wrong
+ // clock): following them would stamp every later entry in the future, where progress ignores it.
+ const now=Date.now(),ids=new Set();let next=Math.max(now,lastSaveAt+1);
+ for(const entry of state.log)if(entry.t===tid&&Number.isFinite(entry.ts)){ids.add(entry.ts);if(entry.ts<=now+60000)next=Math.max(next,entry.ts+1);}
+ while(ids.has(next))next++;return next;
 }
 function savePendingSessionItem(x){
  if(!sessionPending(x))return null;
