@@ -3222,7 +3222,8 @@ function parseProgressBackup(text){
   if(d.log.some(e=>!object(e)||!Number.isSafeInteger(e.ts)||e.ts<=0||e.ts>8640000000000000||!validKey(e)||!Array.isArray(e.sets)||!e.sets.length||e.sets.length>8||e.sets.some(n=>!Number.isSafeInteger(n)||n<0)))throw new Error('The backup contains invalid workout records.');
   if(d.routines.some(r=>!object(r)||typeof r.id!=='string'||!/^[a-z0-9-]+$/i.test(r.id)||typeof r.name!=='string'||!Array.isArray(r.items)||r.items.some(id=>!known.has(id)))||new Set(d.routines.map(r=>r.id)).size!==d.routines.length)throw new Error('The backup contains invalid routines.');
   let clean;try{clean=normalize(d);}catch(e){throw new Error('The backup contains invalid settings.');}
-  if(clean.log.length!==d.log.length||clean.custom.length!==d.custom.length||clean.routines.length!==d.routines.length)throw new Error('The backup contains duplicate or inconsistent records. No data was changed.');
+  // normalize() adds preset routines released after the backup was made; only the backup's own routines must survive.
+  if(clean.log.length!==d.log.length||clean.custom.length!==d.custom.length||clean.routines.filter(r=>d.routines.some(x=>x.id===r.id)).length!==d.routines.length)throw new Error('The backup contains duplicate or inconsistent records. No data was changed.');
   return {state:clean,createdAt:typeof file.createdAt==='string'&&!Number.isNaN(Date.parse(file.createdAt))?new Date(file.createdAt).toLocaleString():'Unknown date'};
 }
 function planProgressRestore(backup){
@@ -5055,12 +5056,24 @@ function validSessionPause(p,x=focusItem()){
 function pauseWorkout({quiet=false}={}){
  if(!focusRun||focusRun.phase==='finished'||focusRun.phase==='paused')return false;
  if(hold&&hold.tid!==focusItem()?.id){toast('Finish or cancel the running hold before changing this workout. Its timer is still running.');return false;}
- const now=Date.now();let p={kind:'work'};
- if(hold){const h=hold,x=focusItem();p={kind:'hold',tid:h.tid,key:x?.key,i:h.i,goal:h.goal,elapsedMs:Math.max(0,now-h.start),readyMs:Math.max(0,h.start-now),side:h.side,sides:h.sides,focus:!!h.focus,announcedStart:!!h.announcedStart,targetReached:!!buzzed,...(h.first===undefined?{}:{first:h.first})};}
- else if(focusRun.phase==='rest')p={kind:'rest',remainingMs:Math.max(0,Math.min(3600000,focusRun.restEnd-now)),duration:Math.min(3600,focusRun.restDuration||0)};
- focusRun.pauseSnapshot=validSessionPause(p)?p:{kind:'work'};stopTimer();focusRun.phase='paused';focusRun.pausedAt=now;focusUndo=null;persistFocus();
+ const now=Date.now(),p=pauseSnapshotAt(now);
+ focusRun.pauseSnapshot=p;stopTimer();focusRun.phase='paused';focusRun.pausedAt=now;focusUndo=null;persistFocus();
  if(!quiet){closeWorkoutTools();render();announceTimer('Workout paused. Recorded sets are kept. Resume when ready.');document.querySelector('[data-session-action="resume"]')?.focus({preventScroll:true});}
  return true;
+}
+function pauseSnapshotAt(now){
+ let p={kind:'work'};
+ if(hold){const h=hold,x=focusItem();p={kind:'hold',tid:h.tid,key:x?.key,i:h.i,goal:h.goal,elapsedMs:Math.max(0,now-h.start),readyMs:Math.max(0,h.start-now),side:h.side,sides:h.sides,focus:!!h.focus,announcedStart:!!h.announcedStart,targetReached:!!buzzed,...(h.first===undefined?{}:{first:h.first})};}
+ else if(focusRun.phase==='rest')p={kind:'rest',remainingMs:Math.max(0,Math.min(3600000,focusRun.restEnd-now)),duration:Math.min(3600,focusRun.restDuration||0)};
+ return validSessionPause(p)?p:{kind:'work'};
+}
+// A hold lives only in memory. When the page is hidden or closed, save a paused copy of the workout
+// so a reload or a discarded tab resumes the hold with its elapsed time. The page itself keeps running.
+function stashRunningHold(){
+ if(!hold||!focusRun||storageRecovery.active||['finished','paused'].includes(focusRun.phase)||hold.tid!==focusItem()?.id)return false;
+ const now=Date.now(),copy=JSON.parse(JSON.stringify(focusRun));
+ Object.assign(copy,{pauseSnapshot:pauseSnapshotAt(now),phase:'paused',pausedAt:now});
+ return writeLocal('bwl-focus',JSON.stringify(copy));
 }
 function resumeWorkout(){
  if(!focusRun||focusRun.phase!=='paused')return;
@@ -5192,8 +5205,10 @@ document.addEventListener('focusin',event=>{
     if(r.bottom>end-12)window.scrollBy(0,r.bottom-end+12);else if(r.top<12)window.scrollBy(0,r.top-12);
   },0);
 });
+addEventListener("pagehide",stashRunningHold);
 document.addEventListener("visibilitychange",()=>{
-  if(document.visibilityState!=="visible") return;
+  if(document.visibilityState!=="visible"){ stashRunningHold(); return; }
+  if(hold&&focusRun&&!storageRecovery.active) writeLocal('bwl-focus',JSON.stringify(focusRun)); // back to the live copy
   setDate();
   if(restTick){ tick(); grabWake(); }
   if(sync==="error") pushCloud();
