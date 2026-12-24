@@ -1,11 +1,11 @@
 name: Live site availability
 
 on:
-  # Manual only: GitHub's runner timed out connecting to this VPS on 2026-10-23.
-  # Recurring availability checks use the separate local Codex heartbeat.
+  # Manual only.
   workflow_dispatch:
 
-permissions: {}
+permissions:
+  contents: read
 
 concurrency:
   group: ladder-availability
@@ -38,3 +38,19 @@ jobs:
           check /img/icon.webp image/webp
           check /manifest.webmanifest application/manifest+json
           echo 'Public TLS and the three required URLs responded successfully.' >> "$GITHUB_STEP_SUMMARY"
+
+  first-visit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install
+        run: npm ci --ignore-scripts
+      - name: Install Chromium and WebKit
+        run: npx playwright install --with-deps chromium webkit
+      - name: Set up, log a set and open every page on the live site
+        run: node tests/live-flow.cjs
