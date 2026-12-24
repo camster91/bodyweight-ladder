@@ -6,6 +6,8 @@
   "scripts": {
     "test": "node tests/run.js",
     "test:browser": "node tests/browser-flow.cjs",
+    "test:web": "node scripts/build-web.cjs && node tests/web-flow.cjs",
+    "build:web": "node scripts/build-web.cjs",
     "sources:sync": "node scripts/sources.cjs",
     "sources:check": "node scripts/sources.cjs --check",
     "controls:sync": "node scripts/sync-controls.cjs",

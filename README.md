@@ -18,7 +18,7 @@ A phone-first training app for bodyweight strength, tendon health, mobility and 
 - **Syncs across devices** when hosted as a claude.ai artifact (per-user database, merged entry by entry and setting by setting). Anywhere else it saves in the browser.
 
 ## Run it
-It's one static page. Open `index.html`, or serve the folder. To put it on a server, see **[DEPLOY.md](DEPLOY.md)** (includes a copy-paste prompt for an AI agent on your VPS).
+It's one static page. Open `index.html`, or serve the folder. To put it online, see **[DEPLOY.md](DEPLOY.md)**.
 
 Open `/?onboarding=1` to view the welcome with existing progress. Cancel returns to Today without changing saved settings. The parameter is consumed when the introduction opens, so refreshing does not keep forcing setup.
 
@@ -38,12 +38,14 @@ For real-browser workout journeys:
 ```bash
 npx playwright install chromium webkit
 npm run test:browser
+npm run test:web      # the built website: first visit, step-up, offline, iPhone tip
 ```
 
 The browser suite starts its own local server and uses isolated, fabricated progress. It checks setup through completion, partial sessions, timer recovery, extra sets and backup/restore in Chromium and WebKit. Set `QA_OUTPUT` to a directory to capture screenshots, or `QA_URL` to verify an existing deployment using the same isolated journeys. See [the November 4 launch verification](docs/workout-launch-qa-2026-11-04.md) for results and physical-device limits.
 
 ## Files
 - `index.html`: the whole app, ready to serve (HTML, CSS, JS). Don't edit its marked sections by hand; edit the `ui/` file instead (see below).
+- `web/`: extras for the hosted website only (offline copy, Privacy and Support links). `npm run build:web` adds them to `dist/`
 - `ui/`: the app's source, one file per area. Each is copied into `index.html` between `/* LADDER_<NAME>_START */` and `_END` markers.
 - `img/`: Rung illustrations for every step (`<track>-<step>.webp`), app icon, logo banner and cheer image
 - `img/w/`: start → finish two-pose pictures for moves where one pose doesn't show the movement

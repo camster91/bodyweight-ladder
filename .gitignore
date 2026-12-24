@@ -1,6 +1,7 @@
 node_modules/
 .DS_Store
 mobile/www/
+dist/
 android/local.properties
 *.keystore
 *.jks
