@@ -30,9 +30,10 @@ async function visit(engine, viewport) {
     await page.reload();
     await page.getByText('1 exercise · 1 set saved').waitFor();
     await page.locator('#tab-ladders').click();
-    for (const image of await page.locator('main img').all()) await image.scrollIntoViewIfNeeded();
-    await page.waitForFunction(() => [...document.querySelectorAll('main img')].every(image => image.complete));
-    const pictures = await page.evaluate(() => [...document.querySelectorAll('main img')].map(image => image.naturalWidth > 0));
+    const shown = page.locator('main img:visible'); // Closed sections load their pictures when opened.
+    for (const image of await shown.all()) await image.scrollIntoViewIfNeeded();
+    await page.waitForFunction(() => [...document.querySelectorAll('main img')].every(image => !image.getClientRects().length || image.complete));
+    const pictures = await shown.evaluateAll(images => images.map(image => image.naturalWidth > 0));
     assert(pictures.length > 10 && pictures.every(Boolean), `Pictures loaded: ${pictures.filter(Boolean).length} of ${pictures.length}`);
     await clean('Exercises');
     for (const name of ['privacy', 'support']) { assert.equal((await page.goto(`${url}${name}.html`)).status(), 200); await clean(name); }
@@ -41,7 +42,8 @@ async function visit(engine, viewport) {
 }
 
 (async () => {
-  for (const [name, engine] of [['Chrome', chromium], ['Safari', webkit]]) for (const [size, viewport] of Object.entries(sizes)) {
+  const only = process.argv[2]; // "Chrome" or "Safari"; both without it.
+  for (const [name, engine] of [['Chrome', chromium], ['Safari', webkit]].filter(([name]) => !only || name === only)) for (const [size, viewport] of Object.entries(sizes)) {
     try { console.log(`PASS ${name} ${size}: workout saved, ${await visit(engine, viewport)} exercise pictures loaded`); }
     catch (error) { process.exitCode = 1; console.log(`FAIL ${name} ${size}\n${error.stack}`); }
   }
