@@ -791,7 +791,6 @@ body[data-view="today"] .focus-shell>.focus-stage{min-height:max(320px,calc(100s
 body[data-view="today"] .focus-meta{min-height:44px;margin-bottom:8px;font-size:12px;padding:0 4px}
 .workout-tools-button{display:flex;align-items:center;justify-content:center;gap:8px;position:relative;padding:8px 10px;min-height:44px;border:0;font-size:13px;color:var(--muted)}
 .workout-tools-button svg{width:20px;height:20px;fill:currentColor}
-.workout-tools-button.has-suggestion::after{content:"";position:absolute;right:6px;top:7px;width:5px;height:5px;border-radius:50%;background:var(--accent)}
 body[data-view="today"] .focus-stage h2{font-size:clamp(26px,7vw,36px)}
 body[data-view="today"] .focus-eyebrow{font-size:12px;margin-bottom:10px}
 body[data-view="today"] .focus-target{font-size:13px;margin-top:10px}

@@ -67,7 +67,9 @@ function mountWorkoutTools(previous={}){
   const finished=stage.querySelector('.focus-finish'),title=finished.querySelector('.finish-title');finished.before(content);if(title)content.before(title);content.append(finished,feedback);
  }else if(feedback){body.append(feedback);}
  const counts={};for(const d of body.querySelectorAll('details')){const name=d.id||d.classList[0]||'details';counts[name]=(counts[name]||0)+1;d.dataset.toolKey=name+':'+counts[name];if(previous.open?.includes(d.dataset.toolKey))d.open=true;}
- const suggestion=!!body.querySelector('[data-coach="level"]');if(suggestion){button.classList.add('has-suggestion');button.setAttribute('aria-label','Workout options, progression suggestion available');}
+ // Moving up a step is the point of a ladder, so the offer stays on the workout screen, not inside Options.
+ const stepUp=body.querySelector('[data-coach="level"]'),setPath=shell.querySelector('.focus-stage .focus-set-path');
+ if(stepUp&&setPath){const offer=document.createElement('div');offer.className='step-offer';offer.setAttribute('role','group');offer.setAttribute('aria-label','Ready for the next step');offer.innerHTML='<p>You’re ready for the next step.</p>';offer.append(stepUp);setPath.before(offer);}
  dialog.addEventListener('cancel',e=>{e.preventDefault();closeWorkoutTools();});
  dialog.addEventListener('keydown',e=>{
   if(e.key!=='Tab')return;
