@@ -21,13 +21,13 @@ The phone apps are packaged separately (`npm run mobile:prepare`) and don't incl
 
 ## Put it live
 
-Only with the owner's go-ahead. `wrangler.jsonc` holds the Worker name and the `ladder.ashbi.ca` address.
+Only with the owner's go-ahead. `wrangler.jsonc` holds the Worker name and the `bodyweight.ashbi.ca` address.
 
 ```bash
 npx wrangler deploy
 ```
 
-If Cloudflare says `ladder.ashbi.ca` already has a DNS record, remove the old record or its redirect first. The address was retired on purpose in November 2026, so check what is on it before changing anything.
+The old address, `ladder.ashbi.ca`, was retired on purpose in November 2026 and still shows its own notice. Leave it alone. If Cloudflare says an address already has a DNS record, check what is on it before changing anything.
 
 Then check that these load: `/`, `/privacy.html`, `/support.html`, `/img/icon.webp`, `/manifest.webmanifest`.
 

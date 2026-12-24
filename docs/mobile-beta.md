@@ -6,7 +6,7 @@
 - Version 1.0, build 1. Confirm the ID is unused in your Apple/Google accounts before registering it; keep it stable after first installation.
 - Capacitor 8.5.3; Android minimum API 24, target/compile API 36; iOS minimum 15. Xcode 26+ and Node 22+ required.
 - App HTML, fonts, images and exercise data are bundled locally. External demonstration links and email need connectivity. Offline/device behavior has not been tested.
-- No account, ad or analytics SDK added. Native progress uses the app WebView's local storage. It does not automatically sync with ladder.ashbi.ca or another device.
+- No account, ad or analytics SDK added. Native progress uses the app WebView's local storage. It does not automatically sync with bodyweight.ashbi.ca or another device.
 - Backups use the system share/save sheet. A temporary copy remains in app cache so receiving apps can finish copying it; OS cache cleanup may remove it. Save a durable copy to Files or your chosen location.
 - Android automatic backup is disabled. Uninstalling/clearing app storage can remove progress. iOS device backups are OS-controlled, not app sync.
 - App backgrounding calls the existing pause action; resuming the app does not automatically resume exercise timers. This requires device verification.

@@ -2,7 +2,7 @@
 
 Name: Bodyweight Ladder
 Feedback/support: hello@ashbi.ca
-Website: https://ladder.ashbi.ca/
+Website: https://bodyweight.ashbi.ca/
 
 Beta description: Build a bodyweight routine at your pace. Choose your equipment and available time, follow exercise ladders, record sets, and review saved progress. This beta uses device-local storage and manual export/restore. Generated exercise images are illustrative and await professional technique review.
 
